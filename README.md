@@ -1,5 +1,7 @@
 # Huawei FreeBuds battery widget
 
+![Віджет: квадратна й кругла версії](docs/banner.jpg)
+
 Android-віджет 2×2, який показує точний заряд кожного навушника Huawei FreeBuds Pro 3: лівого, правого й кейса.
 Зроблено для Nothing Phone (Android 13+), але має працювати на будь-якому Android 13+.
 
@@ -40,6 +42,8 @@ python tools/gen_widget.py   # генерує drawables, layout, шрифт і d
 Дизайн задається в `tools/gen_widget.py`: усі розміри, кольори, орбіти й світіння описані там.
 Той самий файл генерує ресурси для Android і `design/preview.html`, де дизайн можна подивитися в браузері з анімацією.
 Згенеровані файли вручну не редагуються.
+
+Банер `docs/banner.jpg` зібраний тим самим рендером: `python tools/make_showcase.py` створює `design/showcase_a.html`, з якого робиться знімок.
 
 ## Подяки
 
