@@ -35,6 +35,11 @@
 <div class="bar">
   <label>Непрозорість фону <input id="alpha" type="range" min="0" max="255" value="190"><span id="alphaV">75%</span></label>
   <span>Шпалери: <span class="seg" id="wall"><button data-v="pink" class="on">Рожеві</button><button data-v="dark">Темні</button><button data-v="light">Світлі</button><button data-v="photo">Фото</button></span></span>
+  <span>Форма: <span class="seg" id="shape"><button data-v="square">Квадрат</button><button data-v="round">Круг</button></span></span>
+  <span>Навушники (круг): <span class="seg" id="rsize"><button data-v="big">Великі</button><button data-v="small">Маленькі</button></span></span>
+  <span>Відсотки (круг): <span class="seg" id="rnum"><button data-v="none">Без цифр</button><button data-v="each">Під кожним</button><button data-v="single">Один спільний</button></span></span>
+  <span>Колір (круг): <span class="seg" id="rcolor"><button data-v="#FFFFFF">Білий</button><button data-v="#F2A9E8">Рожевий</button><button data-v="#C9B6F2">Лавандовий</button><button data-v="#9CCBF2">Блакитний</button><button data-v="#A8E6CF">М'ятний</button><button data-v="#F7D59A">Золотий</button></span></span>
+  <span>Блискітки (круг): <span class="seg" id="tw"><button data-v="1">Увімк</button><button data-v="0">Вимк</button></span></span>
   <span>Масштаб: <span class="seg" id="zoom"><button data-v="2">Як на телефоні</button><button data-v="2.4" class="on">Більше</button></span></span>
 </div>
 <div class="wall pink" id="wallEl">
@@ -57,7 +62,7 @@
 <svg width="0" height="0" style="position:absolute"><defs><!--DEFS--></defs></svg>
 <script>
 const D = /*DATA*/null;
-const state = { w1: { l: 92, r: 92, lon: true, ron: true }, w2: { l: 92, r: 67, lon: true, ron: true }, w3: { l: 92, r: 67, lon: true, ron: false }, w4: { lon: false, ron: false }, w5: { lon: false, ron: false }, w6: { lon: false, ron: false }, alpha: 190, zoom: 2.4, font: D.font, bud: D.budStyle };
+const state = { w1: { l: 92, r: 92, lon: true, ron: true }, w2: { l: 92, r: 67, lon: true, ron: true }, w3: { l: 92, r: 67, lon: true, ron: false }, w4: { lon: false, ron: false }, w5: { lon: false, ron: false }, w6: { lon: false, ron: false }, alpha: 190, shape: "round", twinkles: true, rsize: "big", rnum: "single", rcolor: "#FFFFFF", zoom: 2.4, font: D.font, bud: D.budStyle };
 let anims = [], uidn = 0;
 const fill = (c) => `fill="${c[0]}" fill-opacity="${c[1]}"`;
 
@@ -91,10 +96,18 @@ function textSvg(text, cx, cy, h) {
 }
 
 // the artwork is the left bud; the right one is mirrored
-function bud(x, y, isLeft) {
-  const sx = D.BUD_W / D.BUD_VW, sy = D.BUD_H / D.BUD_VH;
-  const t = !isLeft ? `translate(${x + D.BUD_W},${y}) scale(${-sx},${sy})` : `translate(${x},${y}) scale(${sx},${sy})`;
-  return `<g transform="${t}"><g transform="translate(${-D.BUD_VX},${-D.BUD_VY})">${D.svg.buds[state.bud]}</g></g>`;
+function budArt(x, y, isLeft, art, h = D.BUD_H) {
+  const w = h * D.BUD_VW / D.BUD_VH, sx = w / D.BUD_VW, sy = h / D.BUD_VH;
+  const t = !isLeft ? `translate(${x + w},${y}) scale(${-sx},${sy})` : `translate(${x},${y}) scale(${sx},${sy})`;
+  return `<g transform="${t}"><g transform="translate(${-D.BUD_VX},${-D.BUD_VY})">${art}</g></g>`;
+}
+// pct given = the round version: an outline bud, filled with white from the bottom up to the charge
+function bud(x, y, isLeft, pct) {
+  if (pct === undefined) return budArt(x, y, isLeft, D.svg.buds[state.bud]);
+  const id = "clip" + (uidn++), h = D.BUD_H * Math.max(0, Math.min(100, pct)) / 100;
+  return `<clipPath id="${id}"><rect x="${x - 2}" y="${y + D.BUD_H - h}" width="${D.BUD_W + 4}" height="${h + 1}"/></clipPath>` +
+    `<g opacity="${D.ROUND.EMPTY_ALPHA}">${budArt(x, y, isLeft, D.svg.buds.outline)}</g>` +
+    `<g clip-path="url(#${id})">${budArt(x, y, isLeft, D.svg.buds.white)}</g>`;
 }
 
 function orbit(key, ox, oy, pct) {
@@ -121,34 +134,85 @@ function render(wid) {
   const none = !lon && !ron, both = lon && ron;
   const same = none || (both && Math.abs(l - r) <= 10);
   const W = D.CARD_W, H = D.CARD_H, z = state.zoom;
+  const R = state.shape === "round", G = D.ROUND;
   let s = `<svg width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible">`;
-  s += `<g opacity="${state.alpha / 255}">${D.svg.card}</g>`;
+  if (R) {
+    const cid = "rc" + (uidn++);
+    s += `<clipPath id="${cid}"><circle cx="${W / 2}" cy="${H / 2}" r="${W / 2}"/></clipPath>` +
+         `<g opacity="${state.alpha / 255}"><g clip-path="url(#${cid})">${D.svg.card}</g>` +
+         `<circle cx="${W / 2}" cy="${H / 2}" r="${W / 2 - 0.4}" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="0.8"/></g>`;
+  } else s += `<g opacity="${state.alpha / 255}">${D.svg.card}</g>`;
+  if (R) { document.getElementById(wid).innerHTML = s + roundContent(wid) + "</svg>"; return; }
+  const dyC = R ? G.COMB_DY : 0, orbitY = R ? G.ORBIT_Y : D.ORBIT_Y, logoY = R ? G.LOGO_Y : D.LOGO_Y;
   if (none) {   // no earbud connected: only the big glowing logo, the whole card glittering
     const bl = state[wid].big || D.BIG_LOGO, bb = bl * (24 + 2 * D.BIG_PAD) / 24;
     s += orbit("i", 0, 0, 100);
-    s += `<g transform="translate(${W / 2 - bb / 2},${D.BIG_LOGO_Y - bb / 2}) scale(${bl / 24})">${D.svg.logoBig}</g>`;
+    s += `<g transform="translate(${W / 2 - bb / 2},${(R ? H / 2 : D.BIG_LOGO_Y) - bb / 2}) scale(${bl / 24})">${D.svg.logoBig}</g>`;
     document.getElementById(wid).innerHTML = s + "</svg>";
     return;
   }
   if (same) {
-    const y = D.COMB_BUD_CY - D.BUD_H / 2;
-    s += bud(W / 2 - D.COMB_BUD_DX - D.BUD_W / 2, y, true) + bud(W / 2 + D.COMB_BUD_DX - D.BUD_W / 2, y, false);
-    if (!none) s += orbit("c", 0, 0, (l + r) / 2);
+    const y = D.COMB_BUD_CY + dyC - D.BUD_H / 2;
+    s += bud(W / 2 - D.COMB_BUD_DX - D.BUD_W / 2, y, true, R ? l : undefined) +
+         bud(W / 2 + D.COMB_BUD_DX - D.BUD_W / 2, y, false, R ? r : undefined);
+    if (!none) s += orbit("c", 0, dyC, (l + r) / 2);
   } else {
-    { const lb = D.LOGO * (24 + 2 * D.LOGO_PAD) / 24; s += `<g transform="translate(${W / 2 - lb / 2},${D.LOGO_Y - lb / 2}) scale(${D.LOGO / 24})">${D.svg.logo}</g>`; }
+    { const lb = D.LOGO * (24 + 2 * D.LOGO_PAD) / 24; s += `<g transform="translate(${W / 2 - lb / 2},${logoY - lb / 2}) scale(${D.LOGO / 24})">${D.svg.logo}</g>`; }
     for (const [side, cx, pct, isLeft, on] of [["l", D.LEFT_X, l, true, lon], ["r", D.RIGHT_X, r, false, ron]]) {
       if (!on) continue;   // a disconnected bud simply isn't there
-      s += bud(cx - D.BUD_W / 2, D.ORBIT_Y - D.BUD_H / 2, isLeft);
-      s += orbit(side, cx - D.S_BOX / 2, D.ORBIT_Y - D.S_BOX / 2, pct);
+      s += bud(cx - D.BUD_W / 2, orbitY - D.BUD_H / 2, isLeft, R ? pct : undefined);
+      s += orbit(side, cx - D.S_BOX / 2, orbitY - D.S_BOX / 2, pct);
     }
-    s += `<g transform="translate(${W / 2 - D.SPARKLE / 2},${D.ORBIT_Y - D.SPARKLE / 2}) scale(${D.SPARKLE / 24})">` +
+    s += `<g transform="translate(${W / 2 - D.SPARKLE / 2},${orbitY - D.SPARKLE / 2}) scale(${D.SPARKLE / 24})">` +
          `<g class="pulse"><g class="pulseGlow">${D.svg.sparkleGlow}</g>${D.svg.sparkleBody}</g></g>`;
   }
+  if (R) { document.getElementById(wid).innerHTML = s + "</svg>"; return; }   // round: the buds are the gauge
   const half = (W - 1) / 4;
   if (lon || none) s += textSvg(lon ? l + "%" : "--", half, D.NUM_Y, D.NUM_H);
   if (ron || none) s += textSvg(ron ? r + "%" : "--", W - half, D.NUM_Y, D.NUM_H);
   if (both || none) s += `<rect x="${W / 2 - 0.4}" y="${D.NUM_Y - (D.NUM_H + 4) / 2}" width="0.8" height="${D.NUM_H + 4}" ${fill(D.DIVIDER)}/>`;
   document.getElementById(wid).innerHTML = s + "</svg>";
+}
+
+// Round version: no orbits. Big earbuds that are their own charge gauges (white rises with the charge),
+// the Huawei logo on top, the pink star between them, percentages below, optional glitter on the background.
+function roundContent(wid) {
+  const { l, r, lon, ron } = state[wid], G = D.ROUND, W = D.CARD_W, H = D.CARD_H, c = W / 2;
+  const none = !lon && !ron;
+  let s = "";
+  if (state.twinkles || none) s += orbit("rt", 0, 0, 100);
+  if (none) {
+    const bl = state[wid].big || D.BIG_LOGO, bb = bl * (24 + 2 * D.BIG_PAD) / 24;
+    return s + `<g transform="translate(${c - bb / 2},${H / 2 - bb / 2}) scale(${bl / 24})">${D.svg.logoBig}</g>`;
+  }
+  const lb = G.LOGO * (24 + 2 * D.LOGO_PAD) / 24;
+  s += `<g transform="translate(${c - lb / 2},${G.LOGO_Y - lb / 2}) scale(${G.LOGO / 24})">${D.svg.logo}</g>`;
+  const Z = G.SIZES[state.rsize];
+  const each = state.rnum === "each";
+  const single = state.rnum === "single" && lon && ron && Math.abs(l - r) <= 10;
+  const nums = each || single;
+  const cy = nums ? Z.CY_NUM : Z.CY;
+  const h = Z.BUD_H, w = h * D.BUD_VW / D.BUD_VH, y = cy - h / 2;
+  // the white bud times the chosen colour (like the phone's MULTIPLY filter)
+  const col = state.rcolor, fid = "tint" + (uidn++);
+  const k = [1, 3, 5].map(i => (parseInt(col.substr(i, 2), 16) / 255).toFixed(3));
+  s += `<filter id="${fid}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${k[0]} 0 0 0 0  0 ${k[1]} 0 0 0  0 0 ${k[2]} 0 0  0 0 0 1 0"/></filter>`;
+  for (const [cx, pct, isLeft, on] of [[c - Z.BUD_DX, l, true, lon], [c + Z.BUD_DX, r, false, ron]]) {
+    if (!on) continue;
+    const x = cx - w / 2, id = "clip" + (uidn++), fh = h * Math.max(0, Math.min(100, pct)) / 100;
+    s += `<clipPath id="${id}"><rect x="${x - 2}" y="${y + h - fh}" width="${w + 4}" height="${fh + 1}"/></clipPath>` +
+         `<g opacity="${G.EMPTY_ALPHA}">${budArt(x, y, isLeft, D.svg.buds.outline, h)}</g>` +
+         `<g clip-path="url(#${id})"><g filter="url(#${fid})">${budArt(x, y, isLeft, D.svg.buds.white, h)}</g></g>`;
+  }
+  s += `<g transform="translate(${c - G.STAR / 2},${cy - G.STAR / 2}) scale(${G.STAR / 24})">` +
+       `<g class="pulse"><g class="pulseGlow">${D.svg.sparkleGlow}</g>${D.svg.sparkleBody}</g></g>`;
+  if (each) {
+    if (lon) s += textSvg(l + "%", c - G.NUM_DX, Z.NUM_Y, G.NUM_H);
+    if (ron) s += textSvg(r + "%", c + G.NUM_DX, Z.NUM_Y, G.NUM_H);
+    if (lon && ron) s += `<rect x="${c - 0.4}" y="${Z.NUM_Y - (G.NUM_H + 2) / 2}" width="0.8" height="${G.NUM_H + 2}" ${fill(D.DIVIDER)}/>`;
+  }
+  if (single) s += textSvg(Math.min(l, r) + "%", c, Z.NUM_Y, G.NUM_H);
+  return s;
 }
 
 function renderAll() {
@@ -224,6 +288,11 @@ seg("bud", v => { state.bud = v; renderAll(); }, state.bud);
 seg("wall", v => { document.getElementById("wallEl").className = "wall " + v; document.getElementById("wallEl2").className = "wall " + v; });
 ["w4", "w5", "w6"].forEach((w, i) => state[w].big = D.BIG_LOGO_OPTIONS[i]);
 seg("zoom", v => { state.zoom = +v; renderAll(); });
+seg("shape", v => { state.shape = v; renderAll(); }, state.shape);
+seg("rsize", v => { state.rsize = v; renderAll(); }, state.rsize);
+seg("rnum", v => { state.rnum = v; renderAll(); }, state.rnum);
+seg("rcolor", v => { state.rcolor = v; renderAll(); }, state.rcolor);
+seg("tw", v => { state.twinkles = v === "1"; renderAll(); }, state.twinkles ? "1" : "0");
 renderAll();
 requestAnimationFrame(tick);
 </script>

@@ -57,6 +57,12 @@ TRAIL_LEN, TRAIL_STEPS, TRAIL_STEP_ALPHA, TRAIL_WIDTH = 0.12, 8, 0.12, 0.5
 TWINKLES = {"c": 12, "l": 5, "r": 5}
 
 NUM_Y, NUM_H = 148, 20
+
+# round variant: circular card, no numbers; each earbud is its own charge gauge (white fills from the bottom).
+# Content moves down to the circle's centre since the number row is gone.
+ROUND = dict(LOGO=34, LOGO_Y=30, STAR=18, EMPTY_ALPHA=0.42, NUM_H=15, NUM_DX=36, NUM_BOX=72, TW_R=80,
+             SIZES=dict(big=dict(BUD_H=76, BUD_DX=37, CY=90, CY_NUM=86, NUM_Y=140),
+                        small=dict(BUD_H=54, BUD_DX=30, CY=90, CY_NUM=86, NUM_Y=134)))
 TEXT_COLOR = "#FFF7EEF5"
 DIVIDER = "#33FFFFFF"
 
@@ -173,6 +179,21 @@ def card_shape_xml(solid):
         <gradient android:type="radial" android:centerX="0.22" android:centerY="0" android:gradientRadius="90%"
             android:startColor="#1FFFFFFF" android:endColor="#00FFFFFF" /></shape></item>
     <item><shape>{corners}
+        <stroke android:width="0.8dp" android:color="#1AFFFFFF" /></shape></item>
+</layer-list>
+'''
+
+def round_card_xml(solid):
+    """The round card: same gradient / flat colour as the square one, as an oval."""
+    if solid:
+        return f'{HEADER}<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval"><solid android:color="#FFFFFFFF" /></shape>\n'
+    return f'''{HEADER}<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="oval">
+        <gradient android:angle="270" android:startColor="#FF{CARD_TOP[1:]}" android:centerColor="#FF{CARD_MID[1:]}" android:endColor="#FF{CARD_BOTTOM[1:]}" /></shape></item>
+    <item><shape android:shape="oval">
+        <gradient android:type="radial" android:centerX="0.25" android:centerY="0.05" android:gradientRadius="90%"
+            android:startColor="#1FFFFFFF" android:endColor="#00FFFFFF" /></shape></item>
+    <item><shape android:shape="oval">
         <stroke android:width="0.8dp" android:color="#1AFFFFFF" /></shape></item>
 </layer-list>
 '''
@@ -420,6 +441,11 @@ def twinkles(key, cx, cy, rx, ry):
                         size=round(rnd.uniform(1.0, 1.7), 2), dur=rnd.randint(2600, 5200), frames=frames))
     return out
 
+def round_twinkle_spec():
+    """The idle field twinkles, only those inside the round card."""
+    tw = [t for t in field_twinkles() if math.hypot(t["x"] - CARD_W / 2, t["y"] - CARD_H / 2) <= ROUND["TW_R"]]
+    return dict(w=CARD_W, h=CARD_H, star=1, twinkles=tw, stars=[])
+
 def idle_spec():
     return dict(w=CARD_W, h=CARD_H, star=1, twinkles=field_twinkles(), stars=[])
 
@@ -551,6 +577,12 @@ def scaled_layout(xml, k):
     return re.sub(r'"(-?\d+(?:\.\d+)?)dp"', lambda m: f'"{float(m.group(1)) * k:.2f}dp"', xml)
 
 def widget_sizes_kotlin():
+    rrows = ",\n".join(f"        Triple(R.layout.widget_round_s{sc}, {CARD_W * sc / 100:.1f}f, {CARD_H * sc / 100:.1f}f)" for sc in SCALES)
+    G, big, small = ROUND, ROUND["SIZES"]["big"], ROUND["SIZES"]["small"]
+    rconst = "\n".join(f"    const val {k} = {v}f" for k, v in [
+        ("R_STAR", G["STAR"]), ("R_EMPTY_ALPHA", G["EMPTY_ALPHA"]), ("R_NUM_ROW", G["NUM_H"] + 6), ("BUD_ASPECT", round(BUD_VW / BUD_VH, 5)),
+        ("R_BIG_H", big["BUD_H"]), ("R_BIG_DX", big["BUD_DX"]), ("R_BIG_CY", big["CY"]), ("R_BIG_CY_NUM", big["CY_NUM"]), ("R_BIG_NUM_Y", big["NUM_Y"]),
+        ("R_SMALL_H", small["BUD_H"]), ("R_SMALL_DX", small["BUD_DX"]), ("R_SMALL_CY", small["CY"]), ("R_SMALL_CY_NUM", small["CY_NUM"]), ("R_SMALL_NUM_Y", small["NUM_Y"])])
     rows = ",\n".join(f"        Triple(R.layout.widget_buds_s{sc}, {CARD_W * sc / 100:.1f}f, {CARD_H * sc / 100:.1f}f)" for sc in SCALES)
     return f'''package com.ava.budswidget
 
@@ -559,6 +591,11 @@ def widget_sizes_kotlin():
 object WidgetSizes {{
     val layouts = listOf(
 {rows},
+    )
+
+    /** Round version: same scales, its own layouts. */
+    val roundLayouts = listOf(
+{rrows},
     )
 
     const val CARD_W = {CARD_W}f
@@ -572,6 +609,7 @@ object WidgetSizes {{
     const val BIG_LOGO_DEFAULT = {BIG_LOGO}
     const val GLOW_STEPS = {len(BIG_GLOWS)}
     const val GLOW_DEFAULT = {BIG_GLOW_DEFAULT}
+{rconst}
 }}
 '''
 
@@ -641,6 +679,57 @@ def layout_xml():
             <ImageView android:id="@+id/divider" android:layout_width="0.8dp" android:layout_height="{NUM_H + 4}dp" android:src="@color/divider" />
             {num("pct_right")}
         </LinearLayout>
+    </FrameLayout>
+</FrameLayout>
+'''
+
+def round_layout_xml():
+    """Round widget. Buds are runtime-drawn gauge bitmaps; their size and the vertical position of
+    buds + star are set at runtime (bud size option, number row shown or not)."""
+    G, s = ROUND, ROUND["SIZES"]["big"]
+    bh = s["BUD_H"]; bw = round(bh * BUD_VW / BUD_VH, 2)
+    lb = G["LOGO"] * (24 + 2 * LOGO_PAD) / 24
+    BIG_BOX = BIG_LOGO_MAX * (24 + 2 * BIG_PAD) / 24
+    st, nh, nb = G["STAR"], G["NUM_H"], G["NUM_BOX"]
+    row_h = nh + 6
+    c = CARD_W / 2
+    bud = lambda id_, cx: (f'\n            <ImageView android:id="@+id/{id_}" android:layout_width="{bw}dp" android:layout_height="{bh}dp" '
+                           f'android:layout_marginStart="{cx - bw / 2:g}dp" android:layout_marginTop="{s["CY"] - bh / 2:g}dp" android:scaleType="fitCenter" />')
+    num = lambda id_, cx: (f'\n                <FrameLayout android:layout_width="{nb}dp" android:layout_height="match_parent" android:layout_marginStart="{cx - nb / 2:g}dp">'
+                           f'<ImageView android:id="@+id/{id_}" android:layout_width="wrap_content" android:layout_height="{nh}dp" '
+                           f'android:layout_gravity="center" android:adjustViewBounds="true" android:scaleType="fitCenter" /></FrameLayout>')
+    return f'''{HEADER}<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:layout_width="{CARD_W}dp" android:layout_height="{CARD_H}dp" android:layout_gravity="center">
+        <ImageView android:id="@+id/card_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitXY" android:src="@drawable/round_bg" />
+        <ImageView android:id="@+id/card_solid" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitXY" android:src="@drawable/round_solid" android:visibility="gone" />
+        <ProgressBar android:id="@+id/r_tw" style="@style/Orbit" android:indeterminateDrawable="@drawable/round_twinkles"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+
+        <FrameLayout android:id="@+id/idle_container" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone">
+            <ImageView android:id="@+id/idle_logo" android:layout_width="{BIG_BOX:g}dp" android:layout_height="{BIG_BOX:g}dp"
+                android:layout_gravity="center" android:scaleType="fitCenter" android:src="@drawable/logo_big_g{BIG_GLOW_DEFAULT}" />
+        </FrameLayout>
+
+        <FrameLayout android:id="@+id/r_content" android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:layout_width="{lb:g}dp" android:layout_height="{lb:g}dp"
+                android:layout_marginStart="{c - lb / 2:g}dp" android:layout_marginTop="{G["LOGO_Y"] - lb / 2:g}dp"
+                android:src="@drawable/logo" />{bud("r_bud_l", c - s["BUD_DX"])}{bud("r_bud_r", c + s["BUD_DX"])}
+            <ProgressBar android:id="@+id/pulse" style="@style/Pulse" android:indeterminateDrawable="@drawable/sparkle_pulse"
+                android:layout_width="{st}dp" android:layout_height="{st}dp"
+                android:layout_marginStart="{c - st / 2:g}dp" android:layout_marginTop="{s["CY"] - st / 2:g}dp" />
+            <ImageView android:id="@+id/pulse_static" android:src="@drawable/sparkle_static" android:visibility="gone"
+                android:layout_width="{st}dp" android:layout_height="{st}dp"
+                android:layout_marginStart="{c - st / 2:g}dp" android:layout_marginTop="{s["CY"] - st / 2:g}dp" />
+            <FrameLayout android:id="@+id/r_nums" android:layout_width="match_parent" android:layout_height="{row_h}dp"
+                android:layout_marginTop="{s["NUM_Y"] - row_h / 2:g}dp">{num("r_pct_l", c - G["NUM_DX"])}{num("r_pct_r", c + G["NUM_DX"])}{num("r_pct_c", c)}
+                <ImageView android:id="@+id/r_div" android:layout_width="0.8dp" android:layout_height="{nh + 2}dp"
+                    android:layout_marginStart="{c - 0.4:g}dp" android:layout_gravity="center_vertical" android:src="@color/divider" />
+            </FrameLayout>
+        </FrameLayout>
     </FrameLayout>
 </FrameLayout>
 '''
@@ -726,7 +815,7 @@ def svg_shapes(shapes, defs, uid):
 
 def preview_html():
     defs, uid = [], [0]
-    orb = dict(orbits(), i=idle_spec())
+    orb = dict(orbits(), i=idle_spec(), rt=round_twinkle_spec())
     tw_svg = {}
     for k, o in orb.items():
         for i, tw in enumerate(o["twinkles"]):
@@ -735,9 +824,9 @@ def preview_html():
     data = dict(
         CARD_W=CARD_W, CARD_H=CARD_H, BUD_W=BUD_W, BUD_H=BUD_H, BUD_VX=BUD_VX, BUD_VY=BUD_VY, BUD_VW=BUD_VW, BUD_VH=BUD_VH,
         C_BOX_W=C_BOX_W, C_BOX_H=C_BOX_H, COMB_BUD_DX=COMB_BUD_DX, COMB_BUD_CY=COMB_BUD_CY,
-        S_BOX=S_BOX, LEFT_X=LEFT_X, RIGHT_X=RIGHT_X, ORBIT_Y=ORBIT_Y, SPARKLE=SPARKLE, LOGO=LOGO, LOGO_Y=LOGO_Y, LOGO_PAD=LOGO_PAD, BIG_LOGO=BIG_LOGO, BIG_LOGO_OPTIONS=BIG_LOGO_OPTIONS, BIG_PAD=BIG_PAD, BIG_LOGO_Y=BIG_LOGO_Y,
+        S_BOX=S_BOX, LEFT_X=LEFT_X, RIGHT_X=RIGHT_X, ORBIT_Y=ORBIT_Y, SPARKLE=SPARKLE, ROUND=ROUND, LOGO=LOGO, LOGO_Y=LOGO_Y, LOGO_PAD=LOGO_PAD, BIG_LOGO=BIG_LOGO, BIG_LOGO_OPTIONS=BIG_LOGO_OPTIONS, BIG_PAD=BIG_PAD, BIG_LOGO_Y=BIG_LOGO_Y,
         NUM_Y=NUM_Y, NUM_H=NUM_H, TEXT=svg_color(TEXT_COLOR), DIVIDER=svg_color(DIVIDER), TRAIL_WIDTH=TRAIL_WIDTH,
-        trails=trails(), orbits=dict(orb, i=idle_spec()), fonts={k: {kk: vv for kk, vv in v.items()} for k, v in FONTS.items()}, font=FONT,
+        trails=trails(), orbits=orb, fonts={k: {kk: vv for kk, vv in v.items()} for k, v in FONTS.items()}, font=FONT,
         lines={k: [w, p] for k, (w, p) in LINES.items()}, LINE_H=LINE_H, LINE_GAP=LINE_GAP, LINE_STROKE=LINE_STROKE,
         budStyle=BUD_STYLE, durations=[step_duration(i + SPEED_DEFAULT) for i in range(LEVELS)],
         flicker=STAR_FLICKER, pulse=SPARKLE_PULSE,
@@ -763,6 +852,9 @@ def main():
     # the artwork shows the right bud; the left one is its mirror image
     (DRAW / "bud_right.xml").write_text(bud_vector(BUD_STYLE, True), encoding="utf-8")
     (DRAW / "bud_left.xml").write_text(bud_vector(BUD_STYLE, False), encoding="utf-8")
+    # the other style too: the app lets the user switch between white and outline earbuds
+    (DRAW / "bud_right_outline.xml").write_text(bud_vector("outline", True), encoding="utf-8")
+    (DRAW / "bud_left_outline.xml").write_text(bud_vector("outline", False), encoding="utf-8")
     (DRAW / "sparkle_pulse.xml").write_text(sparkle_avd(), encoding="utf-8")
     (DRAW / "logo.xml").write_text(logo_vd(LOGO_PAD, 0, LOGO_FILL), encoding="utf-8")
     for name, spec in orbits().items():
@@ -777,6 +869,14 @@ def main():
     (DRAW / "card_solid.xml").write_text(card_shape_xml(solid=True), encoding="utf-8")
     (DRAW / "card_bg.xml").write_text(card_shape_xml(solid=False), encoding="utf-8")
     (LAYOUT / "widget_buds.xml").write_text(layout_xml(), encoding="utf-8")
+    (DRAW / "round_bg.xml").write_text(round_card_xml(solid=False), encoding="utf-8")
+    (DRAW / "round_solid.xml").write_text(round_card_xml(solid=True), encoding="utf-8")
+    (DRAW / "round_twinkles.xml").write_text(orbit_avd(round_twinkle_spec(), 1000), encoding="utf-8")
+    (LAYOUT / "widget_round.xml").write_text(round_layout_xml(), encoding="utf-8")
+    for f in LAYOUT.glob("widget_round_s*.xml"):
+        f.unlink()
+    for sc in SCALES:
+        (LAYOUT / f"widget_round_s{sc}.xml").write_text(scaled_layout(round_layout_xml(), sc / 100), encoding="utf-8")
     # The same layout uniformly scaled: launchers give a 2x2 cell anywhere from ~110 to ~200dp
     # (it depends on display size / density), so Android picks the largest copy that fits.
     for f in LAYOUT.glob("widget_buds_s*.xml"):

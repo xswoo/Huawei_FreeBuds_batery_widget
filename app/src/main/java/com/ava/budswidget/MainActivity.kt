@@ -84,6 +84,96 @@ class MainActivity : Activity() {
         button("3. Додати віджет на екран") { pinWidget() }
         button("Оновити заряд зараз") { BatteryService.start(this, BatteryService.ACTION_REFRESH) }
 
+        fun header(parent: LinearLayout, title: String) = parent.addView(TextView(this).apply {
+            text = title
+            setTextColor(Color.parseColor("#E9DDE7"))
+            textSize = 16f
+            setPadding(0, px(18), 0, px(6))
+        })
+        fun hint(parent: LinearLayout, t: String) = parent.addView(TextView(this).apply {
+            text = t
+            setTextColor(Color.parseColor("#9C8E9A"))
+            textSize = 12f
+        })
+        /** A row of buttons, one of them chosen. */
+        fun <T> choices(parent: LinearLayout, options: List<Pair<String, T>>, get: () -> T, set: (T) -> Unit) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val buttons = mutableListOf<Pair<Button, T>>()
+            fun mark() { val cur = get(); for ((b, v) in buttons) b.alpha = if (v == cur) 1f else 0.5f }
+            for ((label, v) in options) {
+                val b = Button(this).apply {
+                    text = label
+                    isAllCaps = false
+                    setOnClickListener { set(v); mark(); refreshUi() }
+                }
+                buttons += b to v
+                row.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            mark()
+            parent.addView(row)
+        }
+
+        // ---- widget shape: each shape has its own tab of settings
+        header(root, "Форма віджета")
+        val squareBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val roundBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun showShapeTab() {
+            val round = Look.round(this)
+            squareBox.visibility = if (round) View.GONE else View.VISIBLE
+            roundBox.visibility = if (round) View.VISIBLE else View.GONE
+        }
+        choices(root, listOf("Квадрат" to false, "Круг" to true), { Look.round(this) }) {
+            Look.setRound(this, it); showShapeTab()
+        }
+        root.addView(squareBox)
+        root.addView(roundBox)
+        showShapeTab()
+
+        // round tab
+        header(roundBox, "Навушники")
+        choices(roundBox, listOf("Великі" to true, "Маленькі" to false), { Look.roundBig(this) }) { Look.setRoundBig(this, it) }
+        header(roundBox, "Відсотки")
+        choices(roundBox, listOf("Без цифр" to Look.NUM_NONE, "Під кожним" to Look.NUM_EACH, "Один спільний" to Look.NUM_SINGLE),
+            { Look.roundNumbers(this) }) { Look.setRoundNumbers(this, it) }
+        hint(roundBox, "Один спільний: показується менший заряд, і лише коли обидва навушники заряджені майже однаково (поріг нижче)")
+        header(roundBox, "Колір заряду")
+        val colorRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val colorViews = mutableListOf<Pair<TextView, Int>>()
+        fun paintColors() {
+            val cur = Look.roundColor(this)
+            for ((v, c) in colorViews) {
+                val fillColor = if (c == Look.SYSTEM_COLOR) getColor(android.R.color.system_accent1_200) else c
+                v.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(fillColor)
+                    setStroke(px(if (c == cur) 3 else 1), Color.parseColor(if (c == cur) "#FFFFFF" else "#55FFFFFF"))
+                }
+            }
+        }
+        for (c in BUD_COLORS) {
+            val v = TextView(this).apply {
+                gravity = Gravity.CENTER
+                textSize = 10f
+                setTextColor(Color.parseColor("#3A2A38"))
+                if (c == Look.SYSTEM_COLOR) text = "Sys"
+                setOnClickListener { Look.setRoundColor(this@MainActivity, c); paintColors(); refreshUi() }
+            }
+            colorRow.addView(v, LinearLayout.LayoutParams(px(38), px(38)).apply { marginEnd = px(10) })
+            colorViews += v to c
+        }
+        paintColors()
+        roundBox.addView(HorizontalScrollView(this).apply { addView(colorRow) })
+        hint(roundBox, "Sys — системний колір теми (Material You)")
+        roundBox.addView(Switch(this).apply {
+            text = "Блискітки на фоні"
+            setTextColor(Color.parseColor("#E9DDE7"))
+            textSize = 15f
+            setPadding(0, px(14), 0, 0)
+            isChecked = Look.roundTwinkles(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> Look.setRoundTwinkles(this@MainActivity, on); refreshUi() }
+        })
+        hint(roundBox, "Мерехтіння трохи витрачає батарею; в енергозбереженні його немає")
+
         // ---- behaviour
         root.addView(TextView(this).apply {
             text = "Поведінка"
@@ -122,14 +212,14 @@ class MainActivity : Activity() {
             })
         })
 
-        fun slider(title: (Int) -> String, max: Int, value: Int, offset: Int = 0, onChange: (Int) -> Unit) {
+        fun slider(title: (Int) -> String, max: Int, value: Int, offset: Int = 0, parent: LinearLayout = root, onChange: (Int) -> Unit) {
             val label = TextView(this).apply {
                 setTextColor(Color.parseColor("#E9DDE7"))
                 setPadding(0, px(14), 0, 0)
                 text = title(value)
             }
-            root.addView(label)
-            root.addView(SeekBar(this).apply {
+            parent.addView(label)
+            parent.addView(SeekBar(this).apply {
                 this.max = max - offset
                 progress = value - offset
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -143,7 +233,7 @@ class MainActivity : Activity() {
         }
         val speedNames = listOf("дуже повільно", "повільніше", "повільніше", "трохи повільніше", "як було",
             "трохи швидше", "швидше", "швидше", "дуже швидко")
-        slider({ "Швидкість зірочок: ${speedNames.getOrElse(it) { "$it" }}" }, WidgetSizes.SPEED_MAX, Look.speed(this)) {
+        slider({ "Швидкість зірочок: ${speedNames.getOrElse(it) { "$it" }}" }, WidgetSizes.SPEED_MAX, Look.speed(this), parent = squareBox) {
             Look.setSpeed(this, it)
         }
 
@@ -176,6 +266,28 @@ class MainActivity : Activity() {
             isAllCaps = false
             setOnClickListener { previewIdle = !previewIdle; refreshUi() }
         })
+
+        // ---- earbud style (square)
+        squareBox.addView(TextView(this).apply {
+            text = "Навушники"
+            setTextColor(Color.parseColor("#E9DDE7"))
+            textSize = 16f
+            setPadding(0, px(18), 0, px(6))
+        })
+        val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val styleButtons = mutableListOf<Pair<Button, Boolean>>()
+        fun markStyle() { for ((b, o) in styleButtons) b.alpha = if (o == Look.budOutline(this)) 1f else 0.5f }
+        for ((label, o) in listOf("Білі" to false, "Контур" to true)) {
+            val b = Button(this).apply {
+                text = label
+                isAllCaps = false
+                setOnClickListener { Look.setBudOutline(this@MainActivity, o); markStyle(); refreshUi() }
+            }
+            styleButtons += b to o
+            styleRow.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        markStyle()
+        squareBox.addView(styleRow)
 
         // ---- number font
         root.addView(TextView(this).apply {
@@ -358,6 +470,13 @@ class MainActivity : Activity() {
         }
     }
 }
+
+/** Round version: gauge fill colours (white, the logo/star pink, the system accent, a few soft tones). */
+private val BUD_COLORS = intArrayOf(
+    Color.WHITE, Color.parseColor("#F2A9E8"), Look.SYSTEM_COLOR,
+    Color.parseColor("#C9B6F2"), Color.parseColor("#9CCBF2"), Color.parseColor("#A8E6CF"),
+    Color.parseColor("#F7D59A"), Color.parseColor("#F7B3A3"),
+)
 
 /** Background choices: the original gradient first, then flat colours. */
 private val BG_COLORS = intArrayOf(

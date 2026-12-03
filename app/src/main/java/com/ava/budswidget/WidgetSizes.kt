@@ -20,6 +20,24 @@ object WidgetSizes {
         Triple(R.layout.widget_buds_s120, 216.0f, 216.0f),
     )
 
+    /** Round version: same scales, its own layouts. */
+    val roundLayouts = listOf(
+        Triple(R.layout.widget_round_s55, 99.0f, 99.0f),
+        Triple(R.layout.widget_round_s60, 108.0f, 108.0f),
+        Triple(R.layout.widget_round_s65, 117.0f, 117.0f),
+        Triple(R.layout.widget_round_s70, 126.0f, 126.0f),
+        Triple(R.layout.widget_round_s75, 135.0f, 135.0f),
+        Triple(R.layout.widget_round_s80, 144.0f, 144.0f),
+        Triple(R.layout.widget_round_s85, 153.0f, 153.0f),
+        Triple(R.layout.widget_round_s90, 162.0f, 162.0f),
+        Triple(R.layout.widget_round_s95, 171.0f, 171.0f),
+        Triple(R.layout.widget_round_s100, 180.0f, 180.0f),
+        Triple(R.layout.widget_round_s105, 189.0f, 189.0f),
+        Triple(R.layout.widget_round_s110, 198.0f, 198.0f),
+        Triple(R.layout.widget_round_s115, 207.0f, 207.0f),
+        Triple(R.layout.widget_round_s120, 216.0f, 216.0f),
+    )
+
     const val CARD_W = 180f
     const val LEVELS = 10
     const val STEPS = 18
@@ -31,4 +49,18 @@ object WidgetSizes {
     const val BIG_LOGO_DEFAULT = 84
     const val GLOW_STEPS = 5
     const val GLOW_DEFAULT = 2
+    const val R_STAR = 18f
+    const val R_EMPTY_ALPHA = 0.42f
+    const val R_NUM_ROW = 21f
+    const val BUD_ASPECT = 0.71053f
+    const val R_BIG_H = 76f
+    const val R_BIG_DX = 37f
+    const val R_BIG_CY = 90f
+    const val R_BIG_CY_NUM = 86f
+    const val R_BIG_NUM_Y = 140f
+    const val R_SMALL_H = 54f
+    const val R_SMALL_DX = 30f
+    const val R_SMALL_CY = 90f
+    const val R_SMALL_CY_NUM = 86f
+    const val R_SMALL_NUM_Y = 134f
 }
