@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Buds Widget</string>
+    <string name="widget_desc">Заряд кожного навушника</string>
+    <string name="notif_channel">Зв\'язок з навушниками</string>
+    <string name="notif_title">Стежу за зарядом навушників</string>
+</resources>

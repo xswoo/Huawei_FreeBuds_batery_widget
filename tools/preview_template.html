@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Buds Widget — попередній перегляд</title>
+<style>
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: #120d14; color: #eee3ec; }
+  header { padding: 16px 24px 4px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .sub { color: #a999a6; font-size: 13px; margin-top: 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 10px 24px; font-size: 14px; align-items: center; }
+  .bar label { display: flex; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid #4a3a48; border-radius: 9px; overflow: hidden; }
+  .seg button { background: none; color: #d8c8d5; border: 0; padding: 6px 11px; cursor: pointer; font: inherit; }
+  .seg button.on { background: #4a3a48; color: #fff; }
+  .wall { margin: 6px 24px 24px; border-radius: 22px; padding: 30px 16px; display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; }
+  .wall.pink { background: radial-gradient(120% 90% at 15% 10%, #e3a0d6 0%, #b36fab 35%, #7a4280 70%, #4a2856 100%); }
+  .wall.dark { background: radial-gradient(100% 80% at 70% 0%, #3b3446 0%, #1b1720 60%, #0c0a0e 100%); }
+  .wall.light { background: linear-gradient(160deg, #f2d9e8 0%, #c9b7dd 45%, #8fb0cf 100%); }
+  .wall.photo { background: radial-gradient(40% 30% at 25% 30%, #ffb36b 0%, transparent 70%), radial-gradient(50% 40% at 75% 60%, #4b8fd6 0%, transparent 70%), radial-gradient(60% 50% at 40% 90%, #2f6b4f 0%, transparent 75%), linear-gradient(180deg, #1d2d4a, #0f1622); }
+  figure { margin: 0; text-align: center; }
+  figcaption { font-size: 13px; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-shadow: 0 1px 3px #0008; }
+  figcaption input { width: 160px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Buds Widget — попередній перегляд</h1>
+  <div class="sub">Тут ті самі фігури й анімації, що підуть у віджет на телефон: обидва генеруються з одного файлу.</div>
+</header>
+<div class="bar">
+  <span>Навушники: <span class="seg" id="bud"><button data-v="white">Білі</button><button data-v="outline">Контур</button></span></span>
+  <span>Шрифт: <span class="seg" id="font"></span></span>
+</div>
+<div class="bar">
+  <label>Непрозорість фону <input id="alpha" type="range" min="0" max="255" value="190"><span id="alphaV">75%</span></label>
+  <span>Шпалери: <span class="seg" id="wall"><button data-v="pink" class="on">Рожеві</button><button data-v="dark">Темні</button><button data-v="light">Світлі</button><button data-v="photo">Фото</button></span></span>
+  <span>Масштаб: <span class="seg" id="zoom"><button data-v="2">Як на телефоні</button><button data-v="2.4" class="on">Більше</button></span></span>
+</div>
+<div class="wall pink" id="wallEl">
+  <figure><div id="w1"></div><figcaption>
+    <label>Лівий <input type="range" min="0" max="100" value="92" data-w="w1" data-k="l"><span>92%</span></label><label class="on"><input type="checkbox" checked data-w="w1" data-k="lon"> підключений</label>
+    <label>Правий <input type="range" min="0" max="100" value="92" data-w="w1" data-k="r"><span>92%</span></label><label class="on"><input type="checkbox" checked data-w="w1" data-k="ron"> підключений</label></figcaption></figure>
+  <figure><div id="w2"></div><figcaption>
+    <label>Лівий <input type="range" min="0" max="100" value="92" data-w="w2" data-k="l"><span>92%</span></label><label class="on"><input type="checkbox" checked data-w="w2" data-k="lon"> підключений</label>
+    <label>Правий <input type="range" min="0" max="100" value="67" data-w="w2" data-k="r"><span>67%</span></label><label class="on"><input type="checkbox" checked data-w="w2" data-k="ron"> підключений</label></figcaption></figure>
+  <figure><div id="w3"></div><figcaption>
+    <label>Лівий <input type="range" min="0" max="100" value="92" data-w="w3" data-k="l"><span>92%</span></label><label class="on"><input type="checkbox" checked data-w="w3" data-k="lon"> підключений</label>
+    <label>Правий <input type="range" min="0" max="100" value="67" data-w="w3" data-k="r"><span>67%</span></label><label class="on"><input type="checkbox" data-w="w3" data-k="ron"> підключений</label></figcaption></figure>
+</div>
+<div class="sub" style="padding:0 24px">Жоден навушник не підключений — три варіанти розміру логотипа:</div>
+<div class="wall pink" id="wallEl2">
+  <figure><div id="w4"></div><figcaption>A · малий</figcaption></figure>
+  <figure><div id="w5"></div><figcaption>B · середній</figcaption></figure>
+  <figure><div id="w6"></div><figcaption>C · великий</figcaption></figure>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs><!--DEFS--></defs></svg>
+<script>
+const D = /*DATA*/null;
+const state = { w1: { l: 92, r: 92, lon: true, ron: true }, w2: { l: 92, r: 67, lon: true, ron: true }, w3: { l: 92, r: 67, lon: true, ron: false }, w4: { lon: false, ron: false }, w5: { lon: false, ron: false }, w6: { lon: false, ron: false }, alpha: 190, zoom: 2.4, font: D.font, bud: D.budStyle };
+let anims = [], uidn = 0;
+const fill = (c) => `fill="${c[0]}" fill-opacity="${c[1]}"`;
+
+function textSvg(text, cx, cy, h) {
+  const F = D.fonts[state.font];
+  if (F.kind === "lines") {
+    const pad = D.LINE_STROKE, s = h / (D.LINE_H + 2 * pad);
+    const gl = [...text].map(ch => D.lines[ch]).filter(Boolean);
+    const wu = gl.reduce((a, g) => a + g[0], 0) + D.LINE_GAP * Math.max(0, gl.length - 1) + 2 * pad;
+    let x = pad, out = `<g transform="translate(${cx - wu * s / 2},${cy - h / 2}) scale(${s})">`;
+    for (const [w, d] of gl) {
+      out += `<path d="${d}" transform="translate(${x},${pad})" fill="none" stroke="${D.TEXT[0]}" stroke-opacity="${D.TEXT[1]}" stroke-width="${D.LINE_STROKE}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      x += w + D.LINE_GAP;
+    }
+    return out + "</g>";
+  }
+  const p = h / F.rows, r = p * F.radius;
+  const cols = [...text].reduce((a, ch) => a + (F.glyphs[ch] ? F.glyphs[ch][0].length : 3) + 1, 0) - 1;
+  let x = cx - cols * p / 2, out = "";
+  for (const ch of text) {
+    const g = F.glyphs[ch];
+    if (!g) { x += 4 * p; continue; }
+    g.forEach((row, ry) => [...row].forEach((b, rx) => {
+      const X = x + rx * p + p / 2, Y = cy - h / 2 + ry * p + p / 2;
+      if (b === "1") out += `<circle cx="${X}" cy="${Y}" r="${r}" ${fill(D.TEXT)}/>`;
+      else if (F.ghost > 0) out += `<circle cx="${X}" cy="${Y}" r="${r * 0.85}" fill="${D.TEXT[0]}" fill-opacity="${F.ghost}"/>`;
+    }));
+    x += (g[0].length + 1) * p;
+  }
+  return out;
+}
+
+// the artwork is the left bud; the right one is mirrored
+function bud(x, y, isLeft) {
+  const sx = D.BUD_W / D.BUD_VW, sy = D.BUD_H / D.BUD_VH;
+  const t = !isLeft ? `translate(${x + D.BUD_W},${y}) scale(${-sx},${sy})` : `translate(${x},${y}) scale(${sx},${sy})`;
+  return `<g transform="${t}"><g transform="translate(${-D.BUD_VX},${-D.BUD_VY})">${D.svg.buds[state.bud]}</g></g>`;
+}
+
+function orbit(key, ox, oy, pct) {
+  const o = D.orbits[key], id = "o" + (uidn++);
+  let s = `<g transform="translate(${ox},${oy})">`;
+  o.twinkles.forEach((tw, i) => {
+    const [g, st] = D.svg.twinkles[key + i];
+    s += `<g transform="translate(${tw.x},${tw.y})"><g id="${id}tw${i}" opacity="0" transform="scale(0.2)">${g}${st}</g></g>`;
+  });
+  o.stars.forEach((mp, si) => {
+    D.trails.forEach(([f, a], ti) => {
+      s += `<path id="${id}s${si}t${ti}" d="${mp}" fill="none" stroke="#FCEFFA" stroke-opacity="${a}" stroke-width="${D.TRAIL_WIDTH}"/>`;
+    });
+    s += `<g id="${id}s${si}"><g id="${id}s${si}k"><g id="${id}s${si}g">${D.svg.starGlow[key]}</g>${D.svg.starBody[key]}</g></g>`;
+  });
+  s += "</g>";
+  const level = pct < 0 ? 0 : Math.min(9, Math.floor(pct / 10));
+  anims.push({ id, key, dur: D.durations[level] });
+  return s;
+}
+
+function render(wid) {
+  const { l, r, lon, ron } = state[wid];
+  const none = !lon && !ron, both = lon && ron;
+  const same = none || (both && Math.abs(l - r) <= 10);
+  const W = D.CARD_W, H = D.CARD_H, z = state.zoom;
+  let s = `<svg width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible">`;
+  s += `<g opacity="${state.alpha / 255}">${D.svg.card}</g>`;
+  if (none) {   // no earbud connected: only the big glowing logo, the whole card glittering
+    const bl = state[wid].big || D.BIG_LOGO, bb = bl * (24 + 2 * D.BIG_PAD) / 24;
+    s += orbit("i", 0, 0, 100);
+    s += `<g transform="translate(${W / 2 - bb / 2},${D.BIG_LOGO_Y - bb / 2}) scale(${bl / 24})">${D.svg.logoBig}</g>`;
+    document.getElementById(wid).innerHTML = s + "</svg>";
+    return;
+  }
+  if (same) {
+    const y = D.COMB_BUD_CY - D.BUD_H / 2;
+    s += bud(W / 2 - D.COMB_BUD_DX - D.BUD_W / 2, y, true) + bud(W / 2 + D.COMB_BUD_DX - D.BUD_W / 2, y, false);
+    if (!none) s += orbit("c", 0, 0, (l + r) / 2);
+  } else {
+    { const lb = D.LOGO * (24 + 2 * D.LOGO_PAD) / 24; s += `<g transform="translate(${W / 2 - lb / 2},${D.LOGO_Y - lb / 2}) scale(${D.LOGO / 24})">${D.svg.logo}</g>`; }
+    for (const [side, cx, pct, isLeft, on] of [["l", D.LEFT_X, l, true, lon], ["r", D.RIGHT_X, r, false, ron]]) {
+      if (!on) continue;   // a disconnected bud simply isn't there
+      s += bud(cx - D.BUD_W / 2, D.ORBIT_Y - D.BUD_H / 2, isLeft);
+      s += orbit(side, cx - D.S_BOX / 2, D.ORBIT_Y - D.S_BOX / 2, pct);
+    }
+    s += `<g transform="translate(${W / 2 - D.SPARKLE / 2},${D.ORBIT_Y - D.SPARKLE / 2}) scale(${D.SPARKLE / 24})">` +
+         `<g class="pulse"><g class="pulseGlow">${D.svg.sparkleGlow}</g>${D.svg.sparkleBody}</g></g>`;
+  }
+  const half = (W - 1) / 4;
+  if (lon || none) s += textSvg(lon ? l + "%" : "--", half, D.NUM_Y, D.NUM_H);
+  if (ron || none) s += textSvg(ron ? r + "%" : "--", W - half, D.NUM_Y, D.NUM_H);
+  if (both || none) s += `<rect x="${W / 2 - 0.4}" y="${D.NUM_Y - (D.NUM_H + 4) / 2}" width="0.8" height="${D.NUM_H + 4}" ${fill(D.DIVIDER)}/>`;
+  document.getElementById(wid).innerHTML = s + "</svg>";
+}
+
+function renderAll() {
+  anims = [];
+  render("w1"); render("w2"); render("w3"); render("w4"); render("w5"); render("w6");
+  for (const a of anims) {
+    const o = D.orbits[a.key];
+    a.parts = o.stars.map((_, si) => ({
+      fl: D.flicker[si % D.flicker.length],
+      star: document.getElementById(`${a.id}s${si}`), k: document.getElementById(`${a.id}s${si}k`), g: document.getElementById(`${a.id}s${si}g`),
+      path: document.getElementById(`${a.id}s${si}t0`),
+      trails: D.trails.map(([f], ti) => ({ f, el: document.getElementById(`${a.id}s${si}t${ti}`) })),
+    }));
+    a.tw = o.twinkles.map((tw, i) => ({ tw, el: document.getElementById(`${a.id}tw${i}`) }));
+  }
+}
+
+function kf(frames, t) {
+  for (let i = 1; i < frames.length; i++) {
+    const [t1, v1] = frames[i - 1], [t2, v2] = frames[i];
+    if (t <= t2) return v1 + (v2 - v1) * ((t - t1) / (t2 - t1 || 1));
+  }
+  return frames[frames.length - 1][1];
+}
+const phase = (now, dur) => (now % dur) / dur;
+
+function tick(now) {
+  for (const a of anims) {
+    const t = phase(now, a.dur);
+    for (const p of a.parts) {
+      const L = p.path.getTotalLength();
+      const pt = p.path.getPointAtLength(t * L);
+      p.star.setAttribute("transform", `translate(${pt.x},${pt.y})`);
+      p.k.setAttribute("transform", `scale(${kf(p.fl.scale[1], phase(now, p.fl.scale[0]))})`);
+      p.g.setAttribute("opacity", kf(p.fl.glow[1], phase(now, p.fl.glow[0])));
+      for (const tr of p.trails) {
+        tr.el.setAttribute("stroke-dasharray", `${tr.f * L} ${L - tr.f * L}`);
+        tr.el.setAttribute("stroke-dashoffset", `${-(t - tr.f) * L}`);
+      }
+    }
+    for (const { tw, el } of a.tw) {
+      const v = kf(tw.frames, phase(now, tw.dur));
+      el.setAttribute("opacity", v);
+      el.setAttribute("transform", `scale(${0.2 + 0.8 * v})`);
+    }
+  }
+  const ps = kf(D.pulse.scale[1], phase(now, D.pulse.scale[0])), pg = kf(D.pulse.glow[1], phase(now, D.pulse.glow[0]));
+  document.querySelectorAll(".pulse").forEach(e => e.setAttribute("transform", `translate(12,12) scale(${ps}) translate(-12,-12)`));
+  document.querySelectorAll(".pulseGlow").forEach(e => e.setAttribute("opacity", pg));
+  requestAnimationFrame(tick);
+}
+
+document.querySelectorAll("figcaption input[type=checkbox]").forEach(inp => inp.addEventListener("change", () => {
+  state[inp.dataset.w][inp.dataset.k] = inp.checked; renderAll();
+}));
+document.querySelectorAll("figcaption input[type=range]").forEach(inp => inp.addEventListener("input", () => {
+  state[inp.dataset.w][inp.dataset.k] = +inp.value; inp.nextElementSibling.textContent = inp.value + "%"; renderAll();
+}));
+document.getElementById("alpha").addEventListener("input", e => {
+  state.alpha = +e.target.value; document.getElementById("alphaV").textContent = Math.round(state.alpha / 2.55) + "%"; renderAll();
+});
+function seg(id, fn, current) {
+  const el = document.getElementById(id);
+  [...el.children].forEach(b => b.classList.toggle("on", current !== undefined ? b.dataset.v === current : b.classList.contains("on")));
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    [...el.children].forEach(x => x.classList.toggle("on", x === b)); fn(b.dataset.v);
+  });
+}
+document.getElementById("font").innerHTML = Object.entries(D.fonts).map(([k, f]) => `<button data-v="${k}">${f.label}</button>`).join("");
+seg("font", v => { state.font = v; renderAll(); }, state.font);
+seg("bud", v => { state.bud = v; renderAll(); }, state.bud);
+seg("wall", v => { document.getElementById("wallEl").className = "wall " + v; document.getElementById("wallEl2").className = "wall " + v; });
+["w4", "w5", "w6"].forEach((w, i) => state[w].big = D.BIG_LOGO_OPTIONS[i]);
+seg("zoom", v => { state.zoom = +v; renderAll(); });
+renderAll();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

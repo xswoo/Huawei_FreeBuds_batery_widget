@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Buds Widget — варіанти дизайну</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; color: #f3e9f1; background: #120d14; }
+  header { padding: 20px 28px 8px; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  .sub { color: #b9a9b6; font-size: 14px; max-width: 900px; line-height: 1.45; }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px 28px; padding: 14px 28px; align-items: center; font-size: 14px; }
+  .controls label { display: flex; align-items: center; gap: 8px; }
+  .controls input[type=range] { width: 150px; }
+  .controls .val { width: 38px; font-variant-numeric: tabular-nums; }
+  .seg { display: inline-flex; border: 1px solid #4a3a48; border-radius: 9px; overflow: hidden; }
+  .seg button { background: transparent; color: #d8c8d5; border: 0; padding: 6px 12px; cursor: pointer; font: inherit; }
+  .seg button.on { background: #4a3a48; color: #fff; }
+  .wall { margin: 8px 28px 28px; border-radius: 22px; padding: 34px 20px; display: flex; flex-wrap: wrap; gap: 34px; justify-content: center; transition: background .4s; }
+  .wall.pink { background: radial-gradient(120% 90% at 20% 10%, #d78bc9 0%, #9b5a95 35%, #5b3263 70%, #2f1b38 100%); }
+  .wall.dark { background: radial-gradient(100% 80% at 70% 0%, #3b3446 0%, #1b1720 60%, #0c0a0e 100%); }
+  .wall.light { background: linear-gradient(160deg, #f2d9e8 0%, #c9b7dd 45%, #8fb0cf 100%); }
+  .wall.photo { background:
+      radial-gradient(40% 30% at 25% 30%, #ffb36b 0%, transparent 70%),
+      radial-gradient(50% 40% at 75% 60%, #4b8fd6 0%, transparent 70%),
+      radial-gradient(60% 50% at 40% 90%, #2f6b4f 0%, transparent 75%),
+      linear-gradient(180deg, #1d2d4a, #0f1622); }
+  figure { margin: 0; text-align: center; }
+  figcaption { margin-top: 12px; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  figcaption small { display: block; font-weight: 400; font-size: 12.5px; opacity: .85; margin-top: 3px; max-width: 300px; }
+  svg.w { width: 300px; height: 250px; display: block; overflow: visible; }
+  .note { margin: 0 28px 30px; font-size: 13px; color: #a89aa6; max-width: 980px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Buds Widget — 3 варіанти дизайну</h1>
+  <div class="sub">Рухай повзунки заряду: якщо різниця ≤ 10%, обидва навушники мають одну спільну орбіту, якщо більша — у кожного своя. Що вищий заряд, то швидше летить зірка. Позаду навушника зірка ховається, спереду пролітає над ним, тому орбіта виглядає об'ємною. Вгорі можна перемкнути колір навушників і шпалери.</div>
+</header>
+
+<div class="controls">
+  <label>Лівий <input id="l" type="range" min="0" max="100" value="92"><span class="val" id="lv">92%</span></label>
+  <label>Правий <input id="r" type="range" min="0" max="100" value="67"><span class="val" id="rv">67%</span></label>
+  <span>Колір: <span class="seg" id="color">
+    <button data-v="silver" class="on">Silver Frost</button><button data-v="white">Ceramic White</button><button data-v="green">Green</button></span></span>
+  <span>Шпалери: <span class="seg" id="wall">
+    <button data-v="pink" class="on">Рожеві</button><button data-v="dark">Темні</button><button data-v="light">Світлі</button><button data-v="photo">Фото</button></span></span>
+</div>
+
+<div class="wall pink" id="wallEl">
+  <figure><svg class="w" id="A" viewBox="0 0 300 250"></svg>
+    <figcaption>A · Liquid Glass<small>Світле напівпрозоре «скло» з яскравим обідком і бліком.</small></figcaption></figure>
+  <figure><svg class="w" id="B" viewBox="0 0 300 250"></svg>
+    <figcaption>B · Повністю прозорий<small>Без фону: тільки навушники, орбіти й цифри з м'якою тінню.</small></figcaption></figure>
+  <figure><svg class="w" id="C" viewBox="0 0 300 250"></svg>
+    <figcaption>C · Тоноване скло<small>Темне напівпрозоре скло, цифри в окремих скляних «капсулах», точкова матриця як у Nothing.</small></figcaption></figure>
+</div>
+
+<div class="note">
+  Чесно про обмеження: Android не дає віджетам розмивати шпалери позаду, як iOS. Тому «скло» тут зроблене прозорістю, градієнтами і світлим обідком, без справжнього блюру. На телефоні буде саме так, як на цій сторінці. Швидкість зірки на телефоні матиме 10 ступенів замість плавної зміни, але на око різниці майже не видно.
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const COLORS = {
+  silver: { stem: ["#6f757e", "#eef0f3", "#c2c7ce", "#5f656e"], head: ["#ffffff", "#cfd4da", "#7a8089"], tip: ["#4a4b52", "#16161a"] },
+  white:  { stem: ["#bdb7b2", "#ffffff", "#ebe7e3", "#a8a19c"], head: ["#ffffff", "#eeeae7", "#b2aba6"], tip: ["#5a5658", "#1e1c1e"] },
+  green:  { stem: ["#4f6e67", "#dff1eb", "#9ec3b8", "#43605a"], head: ["#f4fffb", "#a9cdc2", "#557870"], tip: ["#3e4a47", "#141a19"] },
+};
+const GLYPHS = {
+  '0':["01110","10001","10011","10101","11001","10001","01110"], '1':["00100","01100","00100","00100","00100","00100","01110"],
+  '2':["01110","10001","00001","00010","00100","01000","11111"], '3':["11110","00001","00001","01110","00001","00001","11110"],
+  '4':["00010","00110","01010","10010","11111","00010","00010"], '5':["11111","10000","11110","00001","00001","10001","01110"],
+  '6':["00110","01000","10000","11110","10001","10001","01110"], '7':["11111","00001","00010","00100","01000","01000","01000"],
+  '8':["01110","10001","10001","01110","10001","10001","01110"], '9':["01110","10001","10001","01111","00001","00010","01100"],
+  '%':["11000","11001","00010","00100","01000","10011","00011"], '-':["00000","00000","00000","11111","00000","00000","00000"],
+};
+
+let uid = 0;
+const el = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+function defs(svg) { return svg.querySelector("defs") || el("defs", {}, svg); }
+
+function linGrad(svg, stops, x1 = 0, y1 = 0, x2 = 1, y2 = 0) {
+  const id = "g" + (uid++);
+  const g = el("linearGradient", { id, x1, y1, x2, y2 }, defs(svg));
+  stops.forEach((s, i) => {
+    const [c, o = 1, off] = Array.isArray(s) ? s : [s];
+    el("stop", { offset: off ?? i / (stops.length - 1), "stop-color": c, "stop-opacity": o }, g);
+  });
+  return `url(#${id})`;
+}
+function radGrad(svg, stops, cx = .5, cy = .5, r = .5) {
+  const id = "g" + (uid++);
+  const g = el("radialGradient", { id, cx, cy, r }, defs(svg));
+  stops.forEach((s, i) => {
+    const [c, o = 1, off] = Array.isArray(s) ? s : [s];
+    el("stop", { offset: off ?? i / (stops.length - 1), "stop-color": c, "stop-opacity": o }, g);
+  });
+  return `url(#${id})`;
+}
+
+/* FreeBuds Pro 3 style earbud, drawn in a 64x118 box. The left bud's ear tip points right (inward). */
+function bud(svg, parent, x, y, scale, colorKey, mirror) {
+  const c = COLORS[colorKey];
+  const g = el("g", { transform: `translate(${x},${y}) scale(${scale})` }, parent);
+  const inner = el("g", mirror ? { transform: "translate(64,0) scale(-1,1)" } : {}, g);
+  // soft contact shadow
+  el("ellipse", { cx: 26, cy: 116, rx: 17, ry: 3.2, fill: radGrad(svg, [["#000", .35], ["#000", 0]]) }, inner);
+  // stem: wide flat bar
+  el("rect", { x: 10, y: 40, width: 31, height: 74, rx: 10, fill: linGrad(svg, c.stem) }, inner);
+  el("rect", { x: 14, y: 44, width: 23, height: 66, rx: 7, fill: linGrad(svg, [["#fff", .0], ["#fff", .28, .3], ["#fff", .0, .7]]) }, inner);
+  el("rect", { x: 15.5, y: 47, width: 3, height: 60, rx: 1.5, fill: "#fff", "fill-opacity": .55 }, inner);
+  el("rect", { x: 10, y: 104, width: 31, height: 10, rx: 5, fill: "#000", "fill-opacity": .12 }, inner);
+  // head: rounded bulb, slightly tilted toward the ear tip
+  el("path", {
+    d: "M15,52 C4,44 2,24 12,13 C22,2 42,1 53,9 C62,16 63,31 56,40 C49,50 30,57 15,52 Z",
+    fill: radGrad(svg, c.head, .32, .28, .78)
+  }, inner);
+  // specular highlight on the head
+  el("ellipse", { cx: 24, cy: 15, rx: 11, ry: 5.5, transform: "rotate(-12 24 15)", fill: radGrad(svg, [["#fff", .95], ["#fff", 0]]) }, inner);
+  // silicone ear tip
+  el("ellipse", { cx: 51, cy: 31, rx: 12.5, ry: 14.5, transform: "rotate(-22 51 31)", fill: radGrad(svg, c.tip, .38, .32, .75) }, inner);
+  el("ellipse", { cx: 47, cy: 24, rx: 4.5, ry: 2.6, transform: "rotate(-22 47 24)", fill: "#fff", "fill-opacity": .22 }, inner);
+  return g;
+}
+
+/* Four-pointed glowing star centred at 0,0 */
+function star(svg, parent, size, glow) {
+  const g = el("g", {}, parent);
+  el("circle", { r: size * 2.4, fill: radGrad(svg, [[glow, .55], [glow, .18, .45], [glow, 0, 1]]) }, g);
+  el("path", { d: `M${-size * 2.1},0 L${size * 2.1},0`, stroke: "#fff", "stroke-opacity": .35, "stroke-width": .7, "stroke-linecap": "round" }, g);
+  const s = size, k = size * .16;
+  el("path", { d: `M0,${-s} C${k},${-k} ${k},${-k} ${s},0 C${k},${k} ${k},${k} 0,${s} C${-k},${k} ${-k},${k} ${-s},0 C${-k},${-k} ${-k},${-k} 0,${-s} Z`, fill: "#fff" }, g);
+  return g;
+}
+
+function dotText(svg, parent, text, cx, cy, pitch, r, color, opts = {}) {
+  const cols = [...text].reduce((a, ch) => a + (GLYPHS[ch] ? GLYPHS[ch][0].length : 3) + 1, 0) - 1;
+  const w = cols * pitch, h = 7 * pitch;
+  const g = el("g", { transform: `translate(${cx - w / 2},${cy - h / 2})` }, parent);
+  let x0 = 0;
+  for (const ch of text) {
+    const gl = GLYPHS[ch];
+    if (!gl) { x0 += 4; continue; }
+    gl.forEach((row, ry) => [...row].forEach((bit, rx) => {
+      if (bit === "1") el("circle", { cx: (x0 + rx) * pitch + pitch / 2, cy: ry * pitch + pitch / 2, r, fill: color }, g);
+      else if (opts.ghost) el("circle", { cx: (x0 + rx) * pitch + pitch / 2, cy: ry * pitch + pitch / 2, r: r * .8, fill: color, "fill-opacity": .07 }, g);
+    }));
+    x0 += gl[0].length + 1;
+  }
+  return g;
+}
+
+/* An orbit: tilted ellipse, nearly invisible line, a star with a fading trail.
+   Drawn in two halves: the back half goes under the earbuds, the front half over them. */
+function orbit(svg, backLayer, frontLayer, cx, cy, rx, ry, tilt, pct, phase, glow, starSize) {
+  const d = `M${cx},${cy - ry} A${rx},${ry} 0 1,1 ${cx},${cy + ry} A${rx},${ry} 0 1,1 ${cx},${cy - ry}`;
+  const mk = (layer, half) => {
+    const cid = "c" + (uid++);
+    const cp = el("clipPath", { id: cid }, defs(svg));
+    el("rect", half === "back"
+      ? { x: cx - rx - 30, y: cy - ry - 40, width: 2 * rx + 60, height: ry + 40 }
+      : { x: cx - rx - 30, y: cy, width: 2 * rx + 60, height: ry + 40 }, cp);
+    const g = el("g", { transform: `rotate(${tilt} ${cx} ${cy})` }, layer);
+    const clipped = el("g", { "clip-path": `url(#${cid})` }, g);
+    el("path", { d, fill: "none", stroke: "#fff", "stroke-opacity": .07, "stroke-width": .6 }, clipped);
+    const trails = [[.40, .05, .8], [.26, .12, 1.1], [.14, .28, 1.5], [.06, .7, 2]].map(([f, a, w]) =>
+      ({ f, p: el("path", { d, fill: "none", stroke: glow, "stroke-opacity": a, "stroke-width": w, "stroke-linecap": "round" }, clipped) }));
+    const st = star(svg, clipped, starSize, glow);
+    return { trails, st };
+  };
+  const back = mk(backLayer, "back"), front = mk(frontLayer, "front");
+  const ref = back.trails[0].p;
+  return { ref, parts: [back, front], pct, phase };
+}
+
+function periodFor(pct) { return 14 - (pct / 100) * 11; } // 14s at 0% .. 3s at 100%
+
+const state = { l: 92, r: 67, color: "silver" };
+let orbits = [];
+
+function build(id, variant) {
+  const svg = document.getElementById(id);
+  svg.innerHTML = "";
+  const W = 300, H = 250;
+  const { l, r, color } = state;
+  const same = Math.abs(l - r) <= 10;
+  const glow = variant === "C" ? "#f2b8ea" : "#ffffff";
+  const textColor = variant === "A" ? "#ffffff" : "#fbeef8";
+
+  // ---------- card ----------
+  if (variant === "A") {
+    el("rect", { x: 1, y: 1, width: W - 2, height: H - 2, rx: 34, fill: linGrad(svg, [["#fff", .26], ["#fff", .10, .5], ["#fff", .16]], 0, 0, 1, 1) }, svg);
+    el("rect", { x: 1, y: 1, width: W - 2, height: H - 2, rx: 34, fill: radGrad(svg, [["#fff", .22], ["#fff", 0]], .25, 0, .7) }, svg);
+    el("rect", { x: 1.5, y: 1.5, width: W - 3, height: H - 3, rx: 33.5, fill: "none", "stroke-width": 1.6,
+      stroke: linGrad(svg, [["#fff", .95], ["#fff", .15, .35], ["#fff", .05, .6], ["#fff", .55]], 0, 0, 1, 1) }, svg);
+    el("path", { d: `M40,8 Q150,2 260,8`, stroke: "#fff", "stroke-opacity": .5, "stroke-width": 1.2, fill: "none", "stroke-linecap": "round" }, svg);
+  } else if (variant === "C") {
+    el("rect", { x: 1, y: 1, width: W - 2, height: H - 2, rx: 34, fill: linGrad(svg, [["#2a1a2b", .62], ["#140c16", .70]], 0, 0, 0, 1) }, svg);
+    el("rect", { x: 1.5, y: 1.5, width: W - 3, height: H - 3, rx: 33.5, fill: "none", "stroke-width": 1.2,
+      stroke: linGrad(svg, [["#fff", .45], ["#fff", .06, .5], ["#fff", .22]], 0, 0, 1, 1) }, svg);
+    el("rect", { x: 1, y: 1, width: W - 2, height: 90, rx: 34, fill: linGrad(svg, [["#fff", .10], ["#fff", 0]], 0, 0, 0, 1) }, svg);
+  }
+
+  const back = el("g", {}, svg), mid = el("g", {}, svg), front = el("g", {}, svg);
+  const budScale = 1.0, budW = 64 * budScale, budH = 118 * budScale;
+  const cy = 98; // vertical centre of the earbuds/orbits
+  let lx, rx;
+  if (same) {
+    lx = 104; rx = 196;
+    orbits.push(orbit(svg, back, front, 150, cy + 8, 138, 44, -9, (l + r) / 2, 0, glow, 10));
+  } else {
+    lx = 80; rx = 220;
+    orbits.push(orbit(svg, back, front, lx, cy + 8, 68, 30, -14, l, .15, glow, 8.5));
+    orbits.push(orbit(svg, back, front, rx, cy + 8, 68, 30, -14, r, .65, glow, 8.5));
+    const sp = el("g", { transform: `translate(150,${cy})` }, mid);
+    star(svg, sp, 5, glow === "#ffffff" ? "#f2c6ee" : glow).setAttribute("opacity", .9);
+  }
+  bud(svg, mid, lx - budW / 2, cy - budH / 2, budScale, color, false);
+  bud(svg, mid, rx - budW / 2, cy - budH / 2, budScale, color, true);
+
+  // ---------- numbers ----------
+  const ny = 196;
+  const shadow = variant === "B";
+  const writeNum = (txt, x) => {
+    if (variant === "C") {
+      el("rect", { x: x - 46, y: ny - 21, width: 92, height: 42, rx: 21, fill: "#fff", "fill-opacity": .07, stroke: "#fff", "stroke-opacity": .16 }, svg);
+    }
+    if (shadow) {
+      const sg = dotText(svg, svg, txt, x + 1, ny + 1.5, 5.2, 2.4, "#000");
+      sg.setAttribute("opacity", .45);
+    }
+    dotText(svg, svg, txt, x, ny, 5.2, 1.9, textColor, { ghost: variant === "C" });
+  };
+  writeNum(`${l}%`, lx === 80 ? 80 : 104);
+  writeNum(`${r}%`, rx === 220 ? 220 : 196);
+  if (variant !== "C") {
+    el("rect", { x: 149.4, y: ny - 15, width: 1.2, height: 30, rx: .6, fill: textColor, "fill-opacity": variant === "B" ? .55 : .4 }, svg);
+  }
+}
+
+function rebuild() {
+  orbits = [];
+  build("A", "A"); build("B", "B"); build("C", "C");
+  for (const o of orbits) o.len = o.ref.getTotalLength();
+}
+
+function tick(now) {
+  for (const o of orbits) {
+    const T = periodFor(o.pct) * 1000;
+    const t = ((now / T) + o.phase) % 1;
+    const s = t * o.len;
+    const pt = o.ref.getPointAtLength(s);
+    for (const part of o.parts) {
+      part.st.setAttribute("transform", `translate(${pt.x},${pt.y})`);
+      for (const tr of part.trails) {
+        const segLen = tr.f * o.len;
+        tr.p.setAttribute("stroke-dasharray", `${segLen} ${o.len}`);
+        tr.p.setAttribute("stroke-dashoffset", `${-(s - segLen)}`);
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function bindSeg(id, fn) {
+  document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    [...e.currentTarget.children].forEach(x => x.classList.toggle("on", x === b));
+    fn(b.dataset.v);
+  });
+}
+for (const k of ["l", "r"]) {
+  const inp = document.getElementById(k);
+  inp.addEventListener("input", () => { state[k] = +inp.value; document.getElementById(k + "v").textContent = inp.value + "%"; rebuild(); });
+}
+bindSeg("color", v => { state.color = v; rebuild(); });
+bindSeg("wall", v => { document.getElementById("wallEl").className = "wall " + v; });
+rebuild();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
