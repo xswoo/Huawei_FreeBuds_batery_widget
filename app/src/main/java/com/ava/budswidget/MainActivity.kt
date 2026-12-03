@@ -99,7 +99,7 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, on -> Look.setPowerSave(this@MainActivity, on); refreshUi() }
         })
         root.addView(TextView(this).apply {
-            text = "Без анімації у віджеті, заряд опитується раз на 5 хв замість щохвилини"
+            text = "Без анімації у віджеті; заряд опитується не частіше ніж раз на 5 хв"
             setTextColor(Color.parseColor("#9C8E9A"))
             textSize = 12f
         })
@@ -146,6 +146,16 @@ class MainActivity : Activity() {
         slider({ "Швидкість зірочок: ${speedNames.getOrElse(it) { "$it" }}" }, WidgetSizes.SPEED_MAX, Look.speed(this)) {
             Look.setSpeed(this, it)
         }
+
+        fun minutes(n: Int) = when (n) { 1 -> "щохвилини"; in 2..4 -> "раз на $n хвилини"; else -> "раз на $n хвилин" }
+        slider({ "Оновлення заряду: ${minutes(it)}" }, 10, Look.pollMinutes(this), offset = 1) {
+            Look.setPollMinutes(this, it)
+        }
+        root.addView(TextView(this).apply {
+            text = "Навушники й самі повідомляють, коли заряд змінюється, тож рідше опитування майже не впливає на точність"
+            setTextColor(Color.parseColor("#9C8E9A"))
+            textSize = 12f
+        })
 
         // ---- lone logo (no earbud connected)
         root.addView(TextView(this).apply {

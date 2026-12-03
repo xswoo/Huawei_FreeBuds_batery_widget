@@ -28,9 +28,8 @@ class BatteryService : Service() {
         const val ACTION_STOP = "com.ava.budswidget.STOP"
         private const val CHANNEL = "buds"
         private const val NOTIF_ID = 1
-        private const val POLL_MS = 60_000L
-        /** Power saving: poll rarely; the buds still push their own battery updates (01 27). */
-        private const val POLL_SAVE_MS = 5 * 60_000L
+        /** Power saving polls at least this rarely; the buds still push their own battery updates (01 27). */
+        private const val POLL_SAVE_MIN = 5
         private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
         fun start(ctx: Context, action: String = ACTION_START) {
@@ -148,7 +147,8 @@ class BatteryService : Service() {
                 try {
                     while (!stopping && socket?.isConnected == true) {
                         sendBatteryRead()
-                        Thread.sleep(if (Look.powerSave(this)) POLL_SAVE_MS else POLL_MS)
+                        val minutes = Look.pollMinutes(this).let { if (Look.powerSave(this)) maxOf(it, POLL_SAVE_MIN) else it }
+                        Thread.sleep(minutes * 60_000L)
                     }
                 } catch (_: InterruptedException) {}
             }, "buds-poll").also { it.start() }

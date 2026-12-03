@@ -151,6 +151,10 @@ object Look {
         BudsWidgetProvider.updateAll(ctx)
     }
 
+    /** How often the battery is polled, minutes (1..10). */
+    fun pollMinutes(ctx: Context): Int = prefs(ctx).getInt("pollMinutes", 1)
+    fun setPollMinutes(ctx: Context, v: Int) { prefs(ctx).edit().putInt("pollMinutes", v).apply() }
+
     /** Star speed: 0 (slowest) .. SPEED_MAX (fastest); the default is the original speed. */
     fun speed(ctx: Context): Int = prefs(ctx).getInt("speed", WidgetSizes.SPEED_DEFAULT)
     fun setSpeed(ctx: Context, v: Int) { prefs(ctx).edit().putInt("speed", v).apply(); BudsWidgetProvider.updateAll(ctx) }
